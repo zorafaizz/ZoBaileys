@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  verify:
+    name: Build, Lint & Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20.x', '22.x']
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies safely
+        run: npm ci --ignore-scripts
+
+      - name: Lint extensions
+        run: npm run lint:extensions
+
+      - name: Typecheck
+        run: npm run check:types
+
+      - name: Build ESM bundle & declarations
+        run: npm run build
+
+      - name: Run unit tests
+        run: npm test -- --runInBand
